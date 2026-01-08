@@ -1,0 +1,82 @@
+---
+title: Quickstart for the Database Automation Framework
+shortTitle: DB Automation
+intro: 'Learn how to implement proactive automation for backups, index optimization, and health monitoring for production databases.'
+type: quick_start
+topics:
+  - Databases
+  - Automation
+  - Python
+  - SQL
+versions:
+  fpt: '*'
+---
+
+## Introduction
+
+To ensure high availability and data integrity for our production databases (supporting ~40 concurrent users), we have transitioned from manual maintenance to an automated framework. This guide outlines how to deploy the workflows responsible for backups, performance tuning, and health monitoring.
+
+**Technical Stack:**
+* **Environment:** Production SQL Instance (~450GB)
+* **Automation Tools:** Python, GitHub Actions (CI/CD), SQL Agent
+* **Communication:** Slack Webhooks / SMTP
+
+## Step 1: Set up Automated Backup & Validation
+
+Our "Safety Net" system goes beyond simple scheduling by verifying the integrity of every backup created.
+
+### Configure backup schedules
+1. Access the **SQL Agent** on your production instance.
+2. Define a **Full Backup** task to run daily at 12:00 AM.
+3. Define **Transaction Log** backups to trigger every hour.
+
+### Implement the Automated Restore Test
+1. Deploy the validation script via **GitHub Actions**.
+2. Configure the workflow to restore the latest backup to a **staging environment** immediately after creation.
+3. Run a `DBCC CHECKDB` or checksum validation.
+   > **Note:** If the restore test fails, the system is configured to send an "Immediate Action" alert directly to the engineering lead.
+
+## Step 2: Deploy Self-Healing Index Optimization
+
+This workflow prevents query degradation by monitoring fragmentation thresholds and acting during low-traffic windows.
+
+### Configure the Python monitor
+1. Ensure the Python task is running during peak hours to monitor fragmentation levels.
+2. Set the trigger logic: `Fragmentation threshold > 30%`.
+
+### Automate the maintenance window
+1. When the threshold is hit, the system automatically schedules a maintenance task.
+2. Verify that the window is locked between **2:00 AM and 4:00 AM** local time to minimize end-user impact.
+
+## Step 3: Configure Predictive Health Monitoring
+
+Shift from reactive troubleshooting to proactive prevention using tiered alerting via Slack and Email.
+
+### Set up metric thresholds
+Configure your monitoring tool to track the following critical metrics:
+* **CPU Usage:** >75%
+* **Disk I/O:** >80%
+* **Long-Running Queries:** >30 seconds
+
+### Define the Alerting Tier
+* **Warning Level:** Log the event for weekly review.
+* **Critical Level:** Trigger a push notification to the on-call engineer via Slack Webhooks.
+
+---
+
+## Impact Summary
+
+By moving to this automated framework, we have significantly reduced overhead and increased reliability:
+
+| Metric | Manual Process (Old) | Automated Process (New) |
+| :--- | :--- | :--- |
+| **Admin Overhead** | 10+ hours / week | < 1.5 hours / week |
+| **Recovery Confidence** | Periodic / Uncertain | Daily / Verified |
+| **System Uptime** | Reactive to issues | Proactive prevention |
+
+## Next steps
+
+Now that the core framework is deployed, you can further enhance the system:
+* **Scaling:** Explore [Scaling GitHub Actions for Databases](https://docs.github.com/en/actions) to manage multiple instances.
+* **Security:** Review [Storing SQL Secrets in GitHub](https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions) to secure your database credentials.
+* **Analytics:** Integrate these logs into a dashboard for long-term performance trending.
